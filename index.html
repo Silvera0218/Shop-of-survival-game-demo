@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survival Game Commerce Prototype (Interactive)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+      /* Author:[Tan Junlin]; Github:{https://github.com/Silvera0218} */
+
+        /* CORE RESET & LAYOUT */
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #0f1115;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #dcdcdc;
+            font-family: 'Noto Sans SC', sans-serif;
+            overflow: hidden;
+        }
+
+        /* MAIN APP CONTAINER (1280x720 Standard 16:9, Scaled to 90% for best fit) */
+        #app-container {
+            width: 1280px;
+            height: 720px;
+            background: radial-gradient(circle at center, #1e2329 0%, #0d0f12 100%);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 60px rgba(0,0,0,0.9);
+            border: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            transform: scale(0.9);
+            transform-origin: center;
+        }
+
+        /* BACKGROUND GRID FX */
+        .grid-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* UI LAYERS */
+        .ui-layer { position: relative; z-index: 10; height: 100%; display: flex; flex-direction: column; }
+
+        /* --- GLOBAL HEADER --- */
+        .global-header {
+            height: 100px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.6) 100%);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px);
+            position: relative;
+            z-index: 20;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .app-logo {
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 28px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+        .app-logo i { color: var(--theme-color); }
+
+        .main-nav {
+            display: flex;
+            gap: 5px;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid transparent;
+            color: #888;
+            padding: 8px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-radius: 4px;
+        }
+        
+        .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+        
+        .nav-btn.active {
+            background: rgba(255,255,255,0.1);
+            color: var(--theme-color);
+            border-color: var(--theme-color);
+            box-shadow: 0 0 10px var(--theme-glow);
+        }
+        .nav-btn.disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(100%); background: transparent; }
+
+        /* HEADER RIGHT */
+        .header-right-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .time-debug-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .time-label {
+            font-family: 'Rajdhani';
+            font-weight: bold;
+            color: #aaa;
+            font-size: 14px;
+            width: 45px;
+            text-align: right;
+        }
+        .time-slider {
+            -webkit-appearance: none;
+            width: 150px;
+            height: 4px;
+            background: #444;
+            border-radius: 2px;
+            outline: none;
+        }
+        .time-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--theme-color);
+            cursor: pointer;
+            box-shadow: 0 0 5px var(--theme-glow);
+        }
+
+        .status-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .player-status {
+            display: flex;
+            gap: 10px;
+        }
+
+        .currency-badge {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid #333;
+            padding: 4px 12px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 15px;
+            color: #ddd;
+        }
+
+        .exit-btn {
+            background: transparent;
+            border: 1px solid #444;
+            color: #888;
+            padding: 4px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.3s;
+            border-radius: 3px;
+            height: 32px;
+        }
+        .exit-btn:hover { border-color: #fff; color: #fff; background: rgba(255,255,255,0.1); }
+
+        /* CONTENT */
+        .content-area {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* HOME DASHBOARD */
+        .home-dashboard { width: 100%; height: 100%; padding: 30px 50px; display: flex; flex-direction: column; gap: 20px; }
+        .dashboard-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+        .dashboard-title { font-size: 32px; font-weight: 900; color: #fff; letter-spacing: 2px; text-transform: uppercase; }
+        .dashboard-subtitle { font-size: 14px; color: #666; font-family: 'Rajdhani'; letter-spacing: 1px; }
+        .featured-layout { display: flex; gap: 20px; height: 340px; }
+        .event-card { flex: 1.2; background: linear-gradient(135deg, rgba(20,20,20,0.9), rgba(40,30,20,0.8)), url('https://placehold.co/800x400/333/f1c40f?text=Event'); background-size: cover; border: 1px solid rgba(241, 196, 15, 0.3); border-radius: 4px; padding: 30px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; position: relative; box-shadow: 0 5px 20px rgba(0,0,0,0.5); }
+        .event-tag { background: #f1c40f; color: #000; padding: 4px 10px; font-weight: bold; font-size: 12px; margin-bottom: 15px; display: inline-block; }
+        .event-card h2 { font-size: 36px; color: #fff; margin-bottom: 10px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+        .event-card p { color: #ddd; font-size: 16px; margin-bottom: 25px; max-width: 80%; line-height: 1.5; text-shadow: 0 1px 5px rgba(0,0,0,0.8); }
+        .event-btn { background: #f1c40f; color: #000; border: none; padding: 10px 25px; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 10px; }
+        .event-btn:hover { background: #fff; }
+        
+        .hot-section { flex: 1; display: flex; flex-direction: column; }
+        .hot-header { font-size: 18px; font-weight: bold; color: #e74c3c; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        .hot-list { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+        .hot-item-card { display: flex; align-items: center; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 4px; transition: 0.2s; }
+        .hot-item-card:hover { background: rgba(255,255,255,0.08); border-color: #e74c3c; transform: translateX(5px); }
+        .hot-img { width: 70px; height: 70px; background: #222; display: flex; align-items: center; justify-content: center; margin-right: 15px; position: relative; }
+        .hot-img img { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; }
+        .hot-info { flex: 1; }
+        .hot-name { font-weight: bold; color: #fff; font-size: 16px; }
+        .hot-desc { color: #888; font-size: 12px; margin-top: 4px; }
+        .hot-price { color: #e74c3c; font-family: 'Rajdhani'; font-weight: bold; font-size: 18px; }
+        .hot-buy-btn { background: transparent; border: 1px solid #e74c3c; color: #e74c3c; padding: 5px 15px; font-size: 12px; cursor: pointer; font-weight: bold; }
+        .hot-buy-btn:hover { background: #e74c3c; color: #fff; }
+        .hot-buy-btn:disabled { opacity: 0.5; cursor: not-allowed; border-color: #555; color: #555; background: transparent; }
+        
+        .system-nav-row { display: flex; gap: 20px; height: 160px; }
+        .nav-card { flex: 1; background: rgba(20, 20, 25, 0.6); border: 1px solid rgba(255,255,255,0.1); padding: 20px; display: flex; align-items: center; gap: 20px; cursor: pointer; transition: 0.3s; position: relative; overflow: hidden; }
+        .nav-card:hover { border-color: var(--card-color); background: rgba(255,255,255,0.05); }
+        .nav-card.disabled { opacity: 0.5; filter: grayscale(100%); pointer-events: none; cursor: not-allowed; }
+        .nav-card-icon { font-size: 40px; color: var(--card-color); width: 60px; text-align: center; }
+        .nav-card-info h3 { margin: 0; color: #fff; font-size: 20px; margin-bottom: 5px; }
+        .nav-card-info p { margin: 0; color: #888; font-size: 12px; }
+        .nav-status { position: absolute; top: 10px; right: 10px; font-size: 10px; color: var(--card-color); border: 1px solid var(--card-color); padding: 2px 6px; border-radius: 2px; }
+
+        /* ITEM CARDS */
+        .sidebar { width: 240px; background: rgba(0,0,0,0.3); border-right: 1px solid rgba(255,255,255,0.1); padding: 20px 0; display: flex; flex-direction: column; }
+        .sub-tab-btn { padding: 20px 30px; background: transparent; color: #777; font-family: 'Noto Sans SC', sans-serif; font-size: 16px; font-weight: 600; border: none; border-left: 4px solid transparent; cursor: pointer; text-align: left; transition: 0.2s; display: flex; align-items: center; gap: 12px; }
+        .sub-tab-btn:hover { color: #ccc; background: rgba(255,255,255,0.02); }
+        .sub-tab-btn.active { color: #fff; background: linear-gradient(90deg, var(--theme-glow) 0%, transparent 100%); border-left: 4px solid var(--theme-color); }
+        .main-panel { flex: 1; padding: 30px; overflow-y: auto; }
+        .section-title { font-size: 20px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .refresh-timer { font-size: 14px; font-family: 'Rajdhani'; color: #888; }
+        .item-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .item-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); height: 280px; position: relative; transition: transform 0.2s; display: flex; flex-direction: column; }
+        .item-card:hover { border-color: var(--theme-color); transform: translateY(-5px); box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+        .item-image { height: 140px; background: #151515; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+        .item-image img { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; }
+        .item-info { padding: 15px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .item-name { font-size: 15px; font-weight: 700; color: #eee; margin-bottom: 4px; }
+        .item-type { font-size: 12px; color: #666; margin-bottom: 10px; }
+        .price-row { display: flex; justify-content: space-between; align-items: center; }
+        .price-block { display: flex; flex-direction: column; align-items: flex-start; }
+        .price-original { text-decoration: line-through; color: #666; font-size: 12px; font-family: 'Rajdhani'; line-height: 1; margin-bottom: 2px; }
+        .price-current { color: var(--theme-color); font-family: 'Rajdhani'; font-weight: 700; font-size: 22px; display: flex; align-items: center; gap: 5px; line-height: 1; }
+        .buy-btn { padding: 5px 15px; background: #333; border: 1px solid #555; color: #fff; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .buy-btn:hover { background: var(--theme-color); color: #000; border-color: var(--theme-color); }
+        .buy-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #222; border-color: #333; color: #555; }
+        .limit-badge { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.8); border: 1px solid #444; padding: 2px 8px; font-size: 12px; border-radius: 2px; color: #aaa; z-index: 2; }
+        .discount-badge { position: absolute; top: 10px; left: -2px; background: #e74c3c; color: #fff; font-size: 12px; font-weight: 800; padding: 2px 8px; z-index: 2; box-shadow: 2px 2px 5px rgba(0,0,0,0.5); clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%); }
+        .sold-out-stamp { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-15deg); border: 4px solid #e74c3c; color: #e74c3c; font-size: 32px; font-weight: 900; padding: 10px 20px; text-transform: uppercase; letter-spacing: 5px; background: rgba(0,0,0,0.7); z-index: 5; pointer-events: none; font-family: 'Rajdhani'; }
+        .locked-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 4; backdrop-filter: blur(2px); padding: 15px; text-align: center; }
+        .lock-icon { font-size: 32px; color: #e74c3c; margin-bottom: 10px; }
+        .lock-text { color: #e74c3c; font-weight: bold; font-size: 14px; border: 1px solid #e74c3c; padding: 2px 8px; border-radius: 2px; background: rgba(231, 76, 60, 0.1); }
+        .refresh-btn { background: transparent; border: 1px solid var(--theme-color); color: var(--theme-color); padding: 5px 15px; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 5px; font-weight: bold; }
+        .refresh-btn:hover { background: rgba(231,76,60,0.1); }
+        .category-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .cat-tab { padding: 5px 15px; background: transparent; color: #666; border: none; cursor: pointer; font-weight: bold; }
+        .cat-tab.active { color: #f1c40f; border-bottom: 2px solid #f1c40f; }
+        .split-view { display: flex; width: 100%; height: 100%; }
+        .split-left { flex: 3; border-right: 1px solid rgba(255,255,255,0.1); padding: 30px; overflow-y: auto; }
+        .split-right { flex: 1.5; background: rgba(0,0,0,0.2); padding: 30px; display: flex; flex-direction: column; gap: 20px; }
+        .backpack-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 20px; }
+        .backpack-slot { aspect-ratio: 1; background: rgba(255,255,255,0.05); border: 1px solid #444; cursor: pointer; position: relative; transition: all 0.2s; }
+        .backpack-slot:hover { border-color: #888; }
+        .backpack-slot.active { border-color: #f1c40f; box-shadow: inset 0 0 15px rgba(241, 196, 15, 0.2); }
+        .backpack-slot img { width: 100%; height: 100%; padding: 5px; }
+
+        /* --- MODAL SYSTEM --- */
+        .modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); z-index: 100; display: none; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.2s ease-out; }
+        .modal-box { width: 420px; background: #111; border: 1px solid var(--theme-color); box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 10px var(--theme-glow); padding: 2px; position: relative; }
+        .modal-content { background: #1a1a1a; padding: 30px; text-align: center; }
+        .modal-title { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 10px; text-transform: uppercase; }
+        .modal-body { color: #aaa; margin-bottom: 25px; font-size: 14px; line-height: 1.6; }
+        .modal-item-preview { display: flex; align-items: center; background: #111; border: 1px solid #333; padding: 10px; margin: 15px 0; text-align: left; }
+        .qty-control-container { margin: 20px 0; padding: 15px; background: #111; border: 1px solid #333; }
+        .qty-info { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; color: #fff; }
+        .qty-bundle-info { color: var(--theme-color); font-size: 12px; }
+        .qty-slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .qty-slider-row button { width: 30px; height: 30px; background: #333; border: 1px solid #555; color: #fff; cursor: pointer; font-weight: bold; }
+        .qty-slider-row button:hover { background: var(--theme-color); color: #000; border-color: var(--theme-color); }
+        input[type=range] { flex: 1; height: 6px; background: #333; border-radius: 5px; outline: none; -webkit-appearance: none; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--theme-color); border-radius: 50%; cursor: pointer; }
+        .qty-limits-info { font-size: 12px; color: #666; text-align: right; }
+        .total-price-display { font-size: 20px; font-weight: 700; color: var(--theme-color); border-top: 1px solid #333; padding-top: 15px; margin-top: 10px; text-align: right; }
+        .modal-actions { display: flex; gap: 15px; }
+        .modal-btn { flex: 1; padding: 15px; border: none; font-weight: bold; font-size: 16px; cursor: pointer; text-transform: uppercase; font-family: 'Noto Sans SC'; }
+        .modal-btn.cancel { background: #333; color: #888; }
+        .modal-btn.cancel:hover { background: #444; color: #fff; }
+        .modal-btn.confirm { background: var(--theme-color); color: #000; }
+        .modal-btn.confirm:hover { filter: brightness(1.2); }
+        .warning-text { color: #e74c3c; font-weight: bold; margin-bottom: 15px; display: block; font-size: 18px; }
+        
+        .smuggle-route-container { margin: 15px 0; padding: 15px; background: #0f1216; border: 1px dashed #f1c40f; text-align: left; }
+        .route-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; }
+        .route-visual { height: 4px; background: #333; position: relative; margin: 20px 0; border-radius: 2px; }
+        .route-visual .progress-line { position: absolute; left: 0; top: 0; height: 100%; background: #f1c40f; width: 100%; }
+        .route-point { width: 10px; height: 10px; background: #f1c40f; border-radius: 50%; position: absolute; top: -3px; }
+        .route-point.start { left: 0; }
+        .route-point.end { right: 0; }
+        .risk-meter { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: #e74c3c; }
+        .guard-option { margin-top: 15px; background: rgba(241, 196, 15, 0.1); padding: 10px; border: 1px solid rgba(241, 196, 15, 0.3); display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .guard-option:hover { background: rgba(241, 196, 15, 0.2); }
+        .guard-checkbox { width: 18px; height: 18px; accent-color: #f1c40f; }
+
+        :root { --theme-color: #2ecc71; --theme-glow: rgba(46, 204, 113, 0.2); }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div class="grid-bg"></div>
+    <div class="ui-layer">
+        <header class="global-header">
+            <div class="header-left">
+                <div class="app-logo" onclick="switchSystem('home')"><i class="fa-solid fa-cube"></i> TRADING HUB</div>
+                <div class="main-nav">
+                    <button id="nav-home" class="nav-btn active" onclick="switchSystem('home')"><i class="fa-solid fa-house"></i> 总览</button>
+                    <button id="nav-supply" class="nav-btn" onclick="switchSystem('supply')"><i class="fa-solid fa-box-open"></i> 补给站</button>
+                    <button id="nav-blackmarket" class="nav-btn" onclick="checkBlackMarketAccess()"><i class="fa-solid fa-mask"></i> 黑市 <i class="fa-solid fa-lock" id="bm-lock-icon" style="display:none;font-size:10px;margin-left:5px;"></i></button>
+                    <button id="nav-smuggle" class="nav-btn" onclick="switchSystem('smuggle')"><i class="fa-solid fa-truck-fast"></i> 走私</button>
+                </div>
+            </div>
+            <div class="header-right-group">
+                <div class="time-debug-wrapper"><div class="time-label" id="debug-time-display">13:00</div><input type="range" class="time-slider" min="0" max="1439" value="780" oninput="updateGameTime(this.value)"></div>
+                <div class="status-wrapper">
+                    <div class="player-status">
+                        <div class="currency-badge"><i class="fa-solid fa-money-bill-1" style="color:#fff;"></i> <span id="bond-display">240</span></div>
+                        <div class="currency-badge"><i class="fa-solid fa-skull" style="color:#e74c3c;"></i> <span id="bm-currency-display">850</span></div>
+                        <div class="currency-badge"><i class="fa-solid fa-gears" style="color:#f1c40f;"></i> <span id="cap-display">1,450</span></div>
+                    </div>
+                    <button class="exit-btn" onclick="alert('即将返回世界地图')"><i class="fa-solid fa-arrow-right-from-bracket"></i> 返回</button>
+                </div>
+            </div>
+        </header>
+        <div id="content-area" class="content-area"></div>
+    </div>
+    <div id="modal-overlay" class="modal-overlay"><div class="modal-box"><div class="modal-content" id="modal-content"></div></div></div>
+</div>
+
+<!-- ANTI-CHEATING PROTECTION SCRIPT -->
+<script>
+document.addEventListener('contextmenu', event => event.preventDefault()); 
+document.onkeydown = function(e) {
+    if(e.keyCode == 123) { return false; } 
+    if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) { return false; } 
+    if(e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)) { return false; } 
+    if(e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) { return false; } 
+    if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) { return false; } 
+}
+</script>
+
+<script>
+    // --- PLAYER STATE ---
+    const playerStats = { baseLevel: 4, mainStage: 2, baseCoords: { x: 500, y: 500 } };
+    let gameTimeMinutes = 780;
+    let lastBMState = true; 
+
+    // --- DATA ---
+    const DB = {
+        supply: {
+            blueprints: [ { id: 1, name: "废弃金属堆", type: "零件", price: 50, currency: "caps", stock: 20, max: 20, img: "Mech+Parts", bundleSize: 50, desc: "包含50个废弃金属" }, { id: 2, name: "精密武器机匣", type: "武器零件", price: 450, originalPrice: 500, discount: "9折", currency: "caps", stock: 2, max: 5, img: "Weapon+Parts", req: { type: 'base', val: 5, desc: '需基地 Lv.5' } }, { id: 3, name: "5.56mm 子弹箱", type: "弹药", price: 200, currency: "caps", stock: 0, max: 10, img: "Ammo", bundleSize: 30 }, { id: 4, name: "军用压缩饼干", type: "食物", price: 80, currency: "caps", stock: 20, max: 20, img: "Food" }, { id: 5, name: "电子元件包", type: "稀有零件", price: 300, currency: "caps", stock: 3, max: 5, img: "Electronics", req: { type: 'stage', val: 3, desc: '需通关主线 3-1' }, bundleSize: 5 }, { id: 6, name: "高能电池组", type: "稀有零件", price: 680, originalPrice: 850, discount: "8折", currency: "caps", stock: 1, max: 2, img: "Battery" }, { id: 7, name: "强化钢板", type: "建筑材料", price: 150, currency: "caps", stock: 10, max: 10, img: "Steel", bundleSize: 10 }, { id: 8, name: "无人机核心", type: "高级零件", price: 1200, currency: "caps", stock: 1, max: 1, img: "DroneCore", req: { type: 'base', val: 7, desc: '需基地 Lv.7' } } ],
+            insurance: [ { id: 11, name: "止血绷带", type: "医疗", price: 100, currency: "caps", stock: 5, max: 5, img: "Bandage", bundleSize: 3 }, { id: 12, name: "草药合剂", type: "医疗", price: 50, currency: "caps", stock: 10, max: 10, img: "Herbs" }, { id: 13, name: "强效抗生素", type: "药品", price: 400, originalPrice: 500, discount: "8折", currency: "caps", stock: 1, max: 2, img: "Pills", req: { type: 'base', val: 3, desc: '需基地 Lv.3' } }, { id: 14, name: "战地急救包", type: "医疗", price: 800, currency: "caps", stock: 1, max: 1, img: "Medkit", req: { type: 'base', val: 6, desc: '需基地 Lv.6' } }, { id: 15, name: "抗辐射药剂", type: "药品", price: 600, originalPrice: 1000, discount: "6折", currency: "caps", stock: 3, max: 3, img: "RadPills" }, { id: 16, name: "简易手术包", type: "医疗", price: 1500, currency: "caps", stock: 1, max: 1, img: "Surgery", req: { type: 'base', val: 5, desc: '需基地 Lv.5' } } ],
+            zero: [ { id: 21, name: "急救包 (赠品)", type: "福利", price: 0, currency: "free", stock: 1, max: 1, img: "Medkit", isZero: true }, { id: 22, name: "随机蓝图碎片", type: "福利", price: 0, currency: "free", stock: 0, max: 1, img: "Blueprint", isZero: true } ]
+        },
+        blackMarketPool: [ { id: 31, name: "佣兵征募凭证", type: "特殊", price: 2000, currency: "skull", img: "Contract", stock: 1 }, { id: 32, name: "突击步枪 (破损)", type: "武器", price: 5500, currency: "skull", img: "AK47", stock: 1 }, { id: 33, name: "军用口粮箱", type: "食物", price: 5, currency: "bonds", img: "Rations", stock: 5 }, { id: 34, name: "高能燃油", type: "材料", price: 10, currency: "bonds", img: "Fuel", stock: 3 }, { id: 35, name: "夜视仪蓝图", type: "蓝图", price: 3000, currency: "skull", img: "NVG", stock: 1 }, { id: 36, name: "肾上腺素注射剂", type: "药品", price: 800, currency: "skull", img: "Adrenaline", stock: 2 }, { id: 37, name: "重型防弹衣", type: "装备", price: 4000, currency: "skull", img: "Armor", stock: 1 }, { id: 38, name: "未知补给箱", type: "特殊", price: 50, currency: "bonds", img: "Box", stock: 10 }, { id: 39, name: "狙击枪高倍镜", type: "配件", price: 1500, currency: "skull", img: "Scope", stock: 1 } ],
+        blackMarket: [], 
+        marketListings: [ { id: 101, name: "废铁 x50", type: "零件", seller: "Survivor_01", price: 100, currency: "caps", img: "Scrap", coords: {x: 520, y: 550} }, { id: 102, name: "纯净水 x10", type: "食物", seller: "Drifter_X", price: 200, currency: "caps", img: "Water", coords: {x: 800, y: 200} }, { id: 103, name: "手枪消音器", type: "武器", seller: "Ghost", price: 500, currency: "caps", img: "Silencer", coords: {x: 100, y: 900} }, { id: 104, name: "旧世界地图", type: "其他", seller: "Cartographer", price: 50, currency: "caps", img: "Map", coords: {x: 450, y: 450} }, { id: 105, name: "火药粉末", type: "零件", seller: "BoomMaker", price: 150, currency: "caps", img: "Powder", coords: {x: 950, y: 950} }, { id: 106, name: "过期罐头", type: "食物", seller: "HungryMan", price: 20, currency: "caps", img: "Can", coords: {x: 300, y: 600} }, { id: 107, name: "简易绷带 x5", type: "其他", seller: "NurseJoy", price: 80, currency: "caps", img: "Bandage", coords: {x: 600, y: 100} }, { id: 108, name: "霰弹枪子弹", type: "武器", seller: "Shotty", price: 120, currency: "caps", img: "Ammo", coords: {x: 200, y: 200} } ],
+        backpack: [ { id: 41, name: "钢制齿轮", count: 5, bound: false, img: "Gear" }, { id: 42, name: "纯净水", count: 2, bound: false, img: "Water" }, { id: 43, name: "绑定装备", count: 1, bound: true, img: "Lock" }, { id: 44, name: "铜线圈", count: 8, bound: false, img: "Wire" }, { id: 45, name: "抗生素", count: 1, bound: false, img: "Pills" }, { id: 99, name: "纯金手表", count: 5, bound: false, img: "Gold" } ]
+    };
+
+    // --- APP STATE ---
+    let currentSystem = 'home';
+    let currentSupplyTab = 'blueprints';
+    let currentSmugglingTab = 'market'; 
+    let currentSmugglingCategory = '零件';
+    let selectedBackpackItem = null;
+    let refreshCount = 0;
+    const MAX_REFRESH = 1; 
+    const REFRESH_COST = 50;
+    let pendingPurchase = null; 
+    let pendingSuccessAction = null; 
+    let purchaseState = { item: null, qty: 1, maxBuyable: 1, callback: null, mode: 'buy', smuggleData: { distance: 0, riskLevel: 0, guardsHired: false, guardCost: 0 } };
+
+    // --- DOM ---
+    const contentArea = document.getElementById('content-area');
+    const root = document.documentElement;
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalContent = document.getElementById('modal-content');
+
+    // --- INIT DATA FUNCTION ---
+    function refreshBlackMarketData() {
+        const shuffled = [...DB.blackMarketPool].sort(() => 0.5 - Math.random());
+        DB.blackMarket = JSON.parse(JSON.stringify(shuffled.slice(0, 4)));
+    }
+    // Call immediately to populate data
+    refreshBlackMarketData();
+
+    // --- CORE LOGIC & HELPERS ---
+    function getPlayerCurrency(type) {
+        if (type === 'caps') return parseInt(document.getElementById('cap-display').innerText.replace(/,/g, ''));
+        if (type === 'skull') return parseInt(document.getElementById('bm-currency-display').innerText.replace(/,/g, ''));
+        if (type === 'bonds') return parseInt(document.getElementById('bond-display').innerText.replace(/,/g, ''));
+        if (type === 'free') return 999999;
+        return 0;
+    }
+
+    function updatePlayerCurrency(type, amount) {
+        let el;
+        if (type === 'caps') el = document.getElementById('cap-display');
+        if (type === 'skull') el = document.getElementById('bm-currency-display');
+        if (type === 'bonds') el = document.getElementById('bond-display');
+        if (el) {
+            let current = parseInt(el.innerText.replace(/,/g, ''));
+            el.innerText = (current + amount).toLocaleString();
+        }
+    }
+
+    function checkRequirement(item) {
+        if (!item.req) return { locked: false };
+        let locked = false;
+        if (item.req.type === 'base' && playerStats.baseLevel < item.req.val) locked = true;
+        if (item.req.type === 'stage' && playerStats.mainStage < item.req.val) locked = true;
+        return { locked: locked, text: item.req.desc };
+    }
+
+    function getItemStatusScore(item) {
+        if (item.stock === 0) return 3;
+        const check = checkRequirement(item);
+        if (check.locked) return 2;
+        return 1;
+    }
+
+    function calcDistance(p1, p2) {
+        return Math.floor(Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2)));
+    }
+
+    function updateGameTime(value) {
+        gameTimeMinutes = parseInt(value);
+        const hours = Math.floor(gameTimeMinutes / 60);
+        const minutes = gameTimeMinutes % 60;
+        document.getElementById('debug-time-display').innerText = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        checkBlackMarketStatus();
+    }
+
+    function isBlackMarketOpen() {
+        return gameTimeMinutes >= 720 && gameTimeMinutes < 1320;
+    }
+
+    // --- RENDER FUNCTIONS ---
+
+    function renderHome() {
+        const hotItems = [DB.supply.blueprints[1], DB.blackMarketPool[3], DB.supply.insurance[3]];
+        const bmOpen = isBlackMarketOpen();
+        
+        // Helper for onclick to avoid template string nesting hell
+        window.buyHotProxy = function(index) {
+            const item = hotItems[index];
+            if(!item || item.stock <= 0) return;
+            initiatePurchaseWithId('hot', index, item, () => {
+                updatePlayerCurrency(item.currency, -(item.price * purchaseState.qty));
+                closeModal(); 
+                showSuccessModal('购买成功', `获得 <span style="color:var(--theme-color)">${item.name} x${purchaseState.qty}</span>`, null);
+            });
+        };
+
+        let hotItemsHtml = hotItems.map((item, index) => `
+            <div class="hot-item-card">
+                <div class="hot-img"><img src="https://placehold.co/100x100/222/f1c40f?text=${item.img}"></div>
+                <div class="hot-info">
+                    <div class="hot-name">${item.name}</div>
+                    <div class="hot-desc">${item.type || '物资'} | 库存少量</div>
+                </div>
+                <div style="text-align:right">
+                    <div class="hot-price">${item.currency === 'skull' ? '<i class="fa-solid fa-skull"></i>' : '<i class="fa-solid fa-gears"></i>'} ${item.price}</div>
+                    <button class="hot-buy-btn" onclick="buyHotProxy(${index})">立即购买</button>
+                </div>
+            </div>
+        `).join('');
+
+        contentArea.innerHTML = `
+            <div class="home-dashboard">
+                <div class="dashboard-header"><div><div class="dashboard-title">末日交易行</div><div class="dashboard-subtitle">COMMERCE CENTER</div></div></div>
+                <div class="featured-layout">
+                    <div class="event-card">
+                        <div class="event-tag"><i class="fa-regular fa-star"></i> 当期活动</div><h2>零元购狂欢节</h2><p>幸存者福利时间！每日登陆补给站，即可领取随机生存物资。</p>
+                        <button class="event-btn" onclick="switchSystem('supply'); switchSupplyTab('zero')">前往参与</button>
+                    </div>
+                    <div class="hot-section"><div class="hot-header">热门物资推荐</div><div class="hot-list">${hotItemsHtml}</div></div>
+                </div>
+                <div class="system-nav-row">
+                    <div class="nav-card" style="--card-color: #2ecc71" onclick="switchSystem('supply')">
+                        <div class="nav-card-icon"><i class="fa-solid fa-box-open"></i></div><div class="nav-card-info"><h3>补给站</h3><p>官方物资</p></div><div class="nav-status">刷新: 4天</div>
+                    </div>
+                    <div id="home-bm-card" class="nav-card ${bmOpen?'':'disabled'}" style="--card-color: ${bmOpen?'#e74c3c':'#555'}" onclick="checkBlackMarketAccess()">
+                        <div class="nav-card-icon"><i class="fa-solid fa-mask"></i></div><div class="nav-card-info"><h3>地下黑市</h3><p>${bmOpen?'稀有军火':'休息中...'}</p></div><div class="nav-status" style="border-color:${bmOpen?'#e74c3c':'#555'}">${bmOpen?'营业中':'已打烊'}</div>
+                    </div>
+                    <div class="nav-card" style="--card-color: #f1c40f" onclick="switchSystem('smuggle')">
+                        <div class="nav-card-icon"><i class="fa-solid fa-truck-fast"></i></div><div class="nav-card-info"><h3>走私网络</h3><p>玩家交易</p></div><div class="nav-status">挂单: ${DB.marketListings.length}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        lastBMState = bmOpen;
+    }
+
+    function renderSupplyStation() {
+        let items = [...DB.supply[currentSupplyTab]];
+        items.sort((a, b) => getItemStatusScore(a) - getItemStatusScore(b));
+        
+        let subNavHtml = `<div class="sidebar"><button class="sub-tab-btn ${currentSupplyTab==='blueprints'?'active':''}" onclick="switchSupplyTab('blueprints')"><i class="fa-solid fa-file-medical" style="width:24px"></i> 蓝图档案</button><button class="sub-tab-btn ${currentSupplyTab==='insurance'?'active':''}" onclick="switchSupplyTab('insurance')"><i class="fa-solid fa-shield-halved" style="width:24px"></i> 生存保险</button><button class="sub-tab-btn ${currentSupplyTab==='zero'?'active':''}" onclick="switchSupplyTab('zero')" style="color:${currentSupplyTab==='zero'?'#fff':'#f1c40f'}"><i class="fa-solid fa-bolt" style="width:24px"></i> 零元购</button></div>`;
+        
+        let gridHtml = items.map(item => {
+            const check = checkRequirement(item);
+            const hasDiscount = item.originalPrice && item.discount;
+            return `<div class="item-card" style="${item.stock===0?'opacity:0.6;':''}">${item.isZero?'<div class="zero-tag">限量免费</div>':''}${hasDiscount?`<div class="discount-badge">${item.discount}</div>`:''}${item.stock===0?'<div class="sold-out-stamp">SOLD OUT</div>':''}${check.locked?`<div class="locked-overlay"><div class="lock-icon"><i class="fa-solid fa-lock"></i></div><div class="lock-text">${check.text}</div></div>`:''}<div class="limit-badge">限购: ${item.stock}/${item.max}</div><div class="item-image"><img src="https://placehold.co/400x300/222/var(--theme-color)?text=${item.img}"></div><div class="item-info"><div><div class="item-name">${item.name}</div><div class="item-type">${item.type}</div></div><div class="price-row"><div class="price-block">${hasDiscount?`<div class="price-original"><i class="fa-solid fa-gears"></i> ${item.originalPrice}</div>`:''}<div class="price-current">${item.price===0?'FREE':`<i class="fa-solid fa-gears"></i> ${item.price}`}</div></div><button class="buy-btn" ${item.stock===0||check.locked?'disabled':''} onclick="buySupplyItem('${currentSupplyTab}', ${item.id})">${check.locked?'未解锁':(item.stock===0?'售罄':'购买')}</button></div></div></div>`;
+        }).join('');
+        
+        contentArea.innerHTML = `${subNavHtml}<div class="main-panel"><div class="section-title"><span>${currentSupplyTab==='blueprints'?'蓝图档案':currentSupplyTab==='insurance'?'生存保险':'限时零元购'}</span><span class="refresh-timer"><i class="fa-regular fa-clock"></i> 刷新: 4天</span></div><div class="item-grid">${gridHtml}</div></div>`;
+    }
+
+    function renderBlackMarket() {
+        let items = [...DB.blackMarket];
+        items.sort((a, b) => (a.stock === 0) - (b.stock === 0));
+
+        let itemsHtml = items.map(item => `<div class="item-card">${item.stock===0?'<div class="sold-out-stamp">SOLD OUT</div>':''}<div class="item-image" style="${item.stock===0?'opacity:0.3':''}"><img src="https://placehold.co/400x300/221a1a/e74c3c?text=${item.img}"></div><div class="item-info" style="${item.stock===0?'opacity:0.5':''}"><div class="item-name">${item.name}</div><div class="item-type">${item.type}</div><div class="price-row"><div class="price" style="color:${item.currency==='bonds'?'#fff':'#e74c3c'}"><i class="fa-solid ${item.currency==='bonds'?'fa-money-bill-1':'fa-skull'}"></i> ${item.price}</div><button class="buy-btn" ${item.stock===0?'disabled':''} style="border-color:#e74c3c;background:rgba(231,76,60,0.1);color:#e74c3c" onclick="buyBlackMarketItem(${item.id})">${item.stock===0?'售罄':'购买'}</button></div></div></div>`).join('');
+
+        contentArea.innerHTML = `<div class="split-view"><div class="split-left"><div class="section-title" style="border-color:#e74c3c;"><span><i class="fa-solid fa-triangle-exclamation"></i> 高风险交易区</span><button class="refresh-btn" onclick="handleBMRefresh()"><i class="fa-solid fa-arrows-rotate"></i> 刷新</button></div><div class="item-grid" style="grid-template-columns:repeat(3,1fr);">${itemsHtml}</div></div><div class="split-right"><h3 style="color:#aaa;border-bottom:1px solid #444;padding-bottom:10px;">物物交换</h3><div style="background:rgba(0,0,0,0.3);padding:20px;border:1px solid #444;margin-bottom:20px;"><div style="color:#666;margin-bottom:10px;">提交物品</div><div style="display:flex;gap:15px;align-items:center;"><div style="width:60px;height:60px;background:#333;display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-stopwatch" style="font-size:24px"></i></div><div><div style="font-size:18px;">纯金手表</div><div style="font-size:14px;color:#666;">背包: ${DB.backpack.find(i=>i.name==="纯金手表")?.count||0}</div></div></div><div style="text-align:center;color:#666;margin:10px 0;"><i class="fa-solid fa-arrow-down"></i></div><div style="display:flex;justify-content:space-between;align-items:center;"><span>估价:</span><span style="color:#e74c3c;font-weight:bold;font-family:'Rajdhani';font-size:24px;"><i class="fa-solid fa-skull"></i> 450</span></div></div><button class="buy-btn" onclick="handleBarterExchange()" style="width:100%;padding:15px;background:#e74c3c;border:none;font-size:18px;">确认交换</button><h3 style="color:#aaa;border-bottom:1px solid #444;padding-bottom:10px;margin-top:30px;">悬赏任务</h3><div style="font-size:16px;background:#222;padding:15px;border-left:4px solid #e74c3c;"><div>消灭 50 只感染者</div><div style="display:flex;justify-content:space-between;margin-top:5px;"><span style="color:#888;">23/50</span><span style="color:#e74c3c;">100 <i class="fa-solid fa-skull"></i></span></div></div></div></div>`;
+    }
+
+    function renderSmuggling() {
+        if (currentSmugglingTab === 'market') {
+            const items = DB.marketListings.filter(i => currentSmugglingCategory === '其他' ? true : i.type === currentSmugglingCategory);
+            const gridHtml = items.map(item => `<div class="item-card"><div class="item-image"><img src="https://placehold.co/400x300/222/f1c40f?text=${item.img}"></div><div class="item-info"><div><div class="item-name">${item.name}</div><div class="item-type" style="color:#888">卖家: ${item.seller}</div></div><div class="price-row"><div class="price"><i class="fa-solid fa-gears"></i> ${item.price}</div><button class="buy-btn" onclick="initiatePurchaseWithId('smuggle', ${item.id}, {name:'${item.name}', price:${item.price}, currency:'caps', img:'${item.img}', stock:1, coords:{x:${item.coords.x}, y:${item.coords.y}}}, () => switchSmugglingView('market'))">购买</button></div></div></div>`).join('');
+             contentArea.innerHTML = `<div style="display:flex;flex-direction:column;width:100%;height:100%;padding:40px;"><div class="section-title" style="border-color:#f1c40f;align-items:center;"><span><i class="fa-solid fa-truck-fast"></i> 走私网络</span><button class="nav-btn" style="border-color:#f1c40f;color:#f1c40f;" onclick="switchSmugglingView('sell')"><i class="fa-solid fa-upload"></i> 上架</button></div><div class="category-tabs">${['零件','食物','武器','其他'].map(cat=>`<button class="cat-tab ${currentSmugglingCategory===cat?'active':''}" onclick="switchSmugglingCategory('${cat}')">${cat}</button>`).join('')}</div><div class="item-grid">${gridHtml}</div></div>`;
+        } else {
+             const unbound = DB.backpack.filter(i => !i.bound);
+             let backpackHtml = unbound.map(slot => `<div class="backpack-slot ${selectedBackpackItem && selectedBackpackItem.id === slot.id ? 'active' : ''}" onclick="selectBackpackItem(${slot.id})"><img src="https://placehold.co/100x100/222/f1c40f?text=${slot.img}"><div style="position:absolute;bottom:2px;right:5px;font-size:12px;">x${slot.count}</div></div>`).join('');
+             for(let i=0; i<(15-unbound.length); i++) backpackHtml += `<div class="backpack-slot"></div>`;
+             contentArea.innerHTML = `<div class="split-view"><div class="split-left"><div class="section-title" style="border-color:#f1c40f;"><div><button onclick="switchSmugglingView('market')" style="background:none;border:none;color:#888;cursor:pointer;"><i class="fa-solid fa-arrow-left"></i></button> 选择物品</div></div><div class="backpack-grid">${backpackHtml}</div></div><div class="split-right" style="border-left:1px solid #f1c40f;background:rgba(241,196,15,0.05);"><h3 style="color:#f1c40f;">上架设置</h3>${selectedBackpackItem ? `<div style="display:flex;gap:15px;margin-bottom:20px;"><img src="https://placehold.co/80x80/222/f1c40f?text=${selectedBackpackItem.img}" style="width:80px"><div><div style="font-weight:bold;">${selectedBackpackItem.name}</div><div>拥有数量: ${selectedBackpackItem.count}</div></div></div><div style="display:grid;gap:10px;margin-bottom:20px;"><label style="font-size:14px;font-weight:bold;color:#888;">上架数量</label><input id="sell-qty" type="number" min="1" max="${selectedBackpackItem.count}" value="1" style="background:#111;border:1px solid #444;padding:10px;color:#fff;font-family:'Rajdhani'"><label style="font-size:14px;font-weight:bold;color:#888;">单价 (精密零件)</label><input id="sell-price" type="number" value="100" style="background:#111;border:1px solid #444;padding:10px;color:#fff;font-family:'Rajdhani'"><label style="font-size:14px;font-weight:bold;color:#888;">上架时长</label><div style="display:flex;gap:10px;"><button class="buy-btn" style="flex:1;">8H</button><button class="buy-btn" style="flex:1;background:#f1c40f;color:#000;border-color:#f1c40f;">24H</button><button class="buy-btn" style="flex:1;">48H</button></div></div><div style="margin-top:auto;"><div style="display:flex;justify-content:space-between;margin-bottom:15px;font-weight:bold;font-size:16px;"><span>手续费:</span><span style="color:#f1c40f;">15 精密零件</span></div><button class="buy-btn" onclick="confirmListing()" style="width:100%;padding:15px;background:#f1c40f;color:#000;border:none;font-size:18px;font-weight:bold;">确认上架</button></div>` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#666;">请从左侧选择要出售的物品</div>`}</div></div>`;
+        }
+    }
+
+    // --- LOGIC FUNCTIONS ---
+
+    function switchSystem(system) {
+        if (system === 'blackmarket' && !isBlackMarketOpen()) return;
+        currentSystem = system;
+        currentSmugglingTab = 'market'; 
+        
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        if(system === 'home') document.getElementById('nav-home').classList.add('active');
+        if(system === 'supply') document.getElementById('nav-supply').classList.add('active');
+        if(system === 'blackmarket') document.getElementById('nav-blackmarket').classList.add('active');
+        if(system === 'smuggle') document.getElementById('nav-smuggle').classList.add('active');
+
+        if(system === 'home') {
+            root.style.setProperty('--theme-color', '#3498db');
+            root.style.setProperty('--theme-glow', 'rgba(52, 152, 219, 0.2)');
+            renderHome();
+        } else if(system === 'supply') {
+            root.style.setProperty('--theme-color', '#2ecc71');
+            root.style.setProperty('--theme-glow', 'rgba(46, 204, 113, 0.2)');
+            renderSupplyStation();
+        } else if (system === 'blackmarket') {
+            root.style.setProperty('--theme-color', '#e74c3c');
+            root.style.setProperty('--theme-glow', 'rgba(231, 76, 60, 0.2)');
+            renderBlackMarket();
+        } else {
+            root.style.setProperty('--theme-color', '#f1c40f');
+            root.style.setProperty('--theme-glow', 'rgba(241, 196, 15, 0.2)');
+            renderSmuggling();
+        }
+    }
+
+    function checkBlackMarketStatus() {
+        const isOpen = isBlackMarketOpen();
+        const bmBtn = document.getElementById('nav-blackmarket');
+        const bmLock = document.getElementById('bm-lock-icon');
+        
+        if (isOpen) {
+            bmBtn.classList.remove('disabled');
+            bmLock.style.display = 'none';
+        } else {
+            bmBtn.classList.add('disabled');
+            bmLock.style.display = 'inline-block';
+            if (currentSystem === 'blackmarket') {
+                switchSystem('home');
+                showSuccessModal('黑市已打烊', '已自动返回贸易中心主页。', null); 
+            }
+        }
+        // If on home, re-render to update card
+        if (currentSystem === 'home') renderHome();
+    }
+
+    function checkBlackMarketAccess() {
+        if (isBlackMarketOpen()) {
+            switchSystem('blackmarket');
+        } else {
+            showErrorModal('closed'); 
+        }
+    }
+
+    function switchSupplyTab(tab) {
+        currentSupplyTab = tab;
+        renderSupplyStation();
+    }
+    
+    function switchSmugglingCategory(cat) {
+        currentSmugglingCategory = cat;
+        renderSmuggling();
+    }
+    
+    function switchSmugglingView(view) {
+        currentSmugglingTab = view;
+        selectedBackpackItem = null;
+        renderSmuggling();
+    }
+
+    function selectBackpackItem(id) {
+        selectedBackpackItem = DB.backpack.find(i => i.id === id);
+        renderSmuggling();
+    }
+
+    function buySupplyItem(tab, itemId) {
+        const item = DB.supply[tab].find(i => i.id === itemId);
+        if(!item || item.stock <= 0) return;
+        initiatePurchaseWithId('supply', itemId, item, () => {
+            const qty = purchaseState.qty;
+            updatePlayerCurrency(item.currency, -(item.price * qty));
+            item.stock -= qty;
+            renderSupplyStation();
+            closeModal();
+            showSuccessModal('购买成功', `获得 <span style="color:var(--theme-color)">${item.name} x${qty}</span>`, null);
+        });
+    }
+
+    function buyBlackMarketItem(itemId) {
+        const item = DB.blackMarket.find(i => i.id === itemId);
+        if(!item || item.stock <= 0) return;
+        initiatePurchaseWithId('blackmarket', itemId, item, () => {
+            const qty = purchaseState.qty;
+            updatePlayerCurrency(item.currency, -(item.price * qty));
+            item.stock -= qty;
+            renderBlackMarket();
+            closeModal();
+            showSuccessModal('购买成功', `获得商品 <span style="color:var(--theme-color); font-weight:bold">【${item.name}】 x${qty}</span><br><span style="font-size:14px; color:#888; margin-top:5px; display:block">已放入背包</span>`, null);
+        });
+    }
+
+    function handleBarterExchange() {
+        const barterItem = DB.backpack.find(i => i.name === "纯金手表");
+        if (!barterItem || barterItem.count <= 0) { showErrorModal('item_missing'); return; }
+        purchaseState = { item: { name: '纯金手表', unitPrice: 450, currency: 'skull', img: 'Gold', bundleSize: 1, type: '物物交换素材' }, qty: 1, maxBuyable: barterItem.count, mode: 'exchange', callback: () => {
+                const qty = purchaseState.qty; barterItem.count -= qty; updatePlayerCurrency('skull', qty * 450); closeModal(); showSuccessModal('兑换成功', `获得 <span style="color:var(--theme-color); font-weight:bold">黑市币 x${qty*450}</span>`, () => renderBlackMarket());
+        }};
+        showConfirmModal();
+    }
+    
+    function handleBMRefresh() {
+        if (refreshCount >= MAX_REFRESH) { alert("今日普通刷新次数已用完！"); return; }
+        let currency = getPlayerCurrency('skull');
+        if (currency >= REFRESH_COST) {
+            refreshCount++;
+            updatePlayerCurrency('skull', -REFRESH_COST);
+            refreshBlackMarketData();
+            renderBlackMarket();
+        } else {
+            showErrorModal('skull');
+        }
+    }
+
+    function confirmListing() {
+        if (!selectedBackpackItem) return;
+        
+        // Get values from inputs
+        const qtyInput = document.getElementById('sell-qty');
+        const priceInput = document.getElementById('sell-price');
+        
+        const qty = qtyInput ? parseInt(qtyInput.value) : 1;
+        const price = priceInput ? parseInt(priceInput.value) : 100;
+        
+        const itemName = selectedBackpackItem.name;
+        
+        // Logic to reduce backpack item count properly
+        if (selectedBackpackItem.count > qty) {
+            selectedBackpackItem.count -= qty;
+        } else {
+            DB.backpack = DB.backpack.filter(i => i.id !== selectedBackpackItem.id);
+        }
+        
+        updatePlayerCurrency('caps', -15);
+        showSuccessModal('上架成功', `【${itemName}】x${qty} 已成功上架。<br>单价: ${price}<br><span style="color:#e74c3c; font-size:14px;">(已扣除手续费 15 精密零件)</span>`, () => { switchSmugglingView('market'); });
+        
+        DB.marketListings.unshift({ 
+            id: Date.now(), 
+            name: itemName, 
+            type: '其他', 
+            seller: "You", 
+            price: price, 
+            currency: "caps", 
+            img: selectedBackpackItem.img, 
+            coords: {x:500, y:500} 
+        });
+    }
+
+    // --- PURCHASE FLOW ---
+
+    function initiatePurchaseWithId(listType, itemId, itemOverride, confirmCallback) {
+        let item = itemOverride;
+        if (!item && listType === 'supply') item = DB.supply[currentSupplyTab].find(i => i.id === itemId);
+        else if (!item && listType === 'blackmarket') item = DB.blackMarket.find(i => i.id === itemId);
+        else if (!item && listType === 'smuggle') item = DB.marketListings.find(i => i.id === itemId);
+
+        if (!item) return;
+
+        // Smuggling Mode Detection
+        if (listType === 'smuggle') {
+            const distance = item.coords ? calcDistance(playerStats.baseCoords, item.coords) : 100;
+            const risk = Math.min(90, Math.floor(distance / 5)); 
+            const guardCost = Math.floor(item.price * 0.2); 
+
+            purchaseState = {
+                item: item,
+                qty: 1,
+                maxBuyable: 1, 
+                callback: confirmCallback,
+                mode: 'smuggle',
+                smuggleData: { distance, riskLevel: risk, guardsHired: false, guardCost }
+            };
+        } else {
+            const playerMoney = getPlayerCurrency(item.currency);
+            let maxAffordable = item.price === 0 ? 999 : Math.floor(playerMoney / item.price);
+            let maxBuyable = Math.min(maxAffordable, item.stock);
+            if (maxBuyable <= 0 && item.stock > 0) { showErrorModal(item.currency); return; }
+
+            purchaseState = { item: item, qty: 1, maxBuyable: maxBuyable, callback: confirmCallback, mode: 'buy' };
+        }
+        showConfirmModal();
+    }
+
+    function showConfirmModal() {
+        const item = purchaseState.item;
+        const isSmuggle = purchaseState.mode === 'smuggle';
+        const isExchange = purchaseState.mode === 'exchange';
+        let currencyIcon = item.currency === 'caps' ? '<i class="fa-solid fa-gears"></i>' : item.currency === 'skull' ? '<i class="fa-solid fa-skull"></i>' : '<i class="fa-solid fa-money-bill-1"></i>';
+        let bundleInfo = item.bundleSize && item.bundleSize > 1 ? `(包含 ${item.bundleSize} 单位)` : '';
+        let smuggleContent = '';
+        let totalPrice = item.price;
+
+        if (isSmuggle) {
+            const data = purchaseState.smuggleData;
+            const riskDisplay = data.guardsHired ? 0 : data.riskLevel;
+            const riskColor = riskDisplay > 50 ? '#e74c3c' : riskDisplay > 20 ? '#f1c40f' : '#2ecc71';
+            if(data.guardsHired) totalPrice += data.guardCost;
+            smuggleContent = `<div class="smuggle-route-container"><div class="route-info"><span><i class="fa-solid fa-location-dot"></i> 卖家坐标 [${item.coords.x}, ${item.coords.y}]</span><span>距离: ${data.distance} km</span></div><div class="route-visual"><div class="route-point start"></div><div class="progress-line" style="background:linear-gradient(90deg,#2ecc71,${riskColor})"></div><div class="route-point end"></div></div><div class="risk-meter"><i class="fa-solid fa-triangle-exclamation"></i> 感染体遭遇概率: <span style="color:${riskColor};font-weight:bold;font-size:16px;">${riskDisplay}%</span></div><div class="guard-option" onclick="toggleGuards()"><input type="checkbox" class="guard-checkbox" ${data.guardsHired?'checked':''}><div><div style="font-weight:bold;color:#fff;">雇佣黑水保镖</div><div style="font-size:12px;color:#888;">消耗 ${data.guardCost} 零件，将遭遇风险降为 0%</div></div></div></div>`;
+        } else {
+             smuggleContent = `<div class="qty-control-container"><div class="qty-info"><span>${isExchange?"交换数量":"购买数量"}:</span><span id="modal-qty-display" style="font-size:20px;color:var(--theme-color);">${purchaseState.qty}</span><span class="qty-bundle-info" id="modal-bundle-info"></span></div><div class="qty-slider-row"><button onclick="adjustQty(-1)">-</button><input type="range" id="modal-qty-slider" min="1" max="${purchaseState.maxBuyable}" value="${purchaseState.qty}" oninput="updateModalCalculations(this.value)"><button onclick="adjustQty(1)">+</button></div><div class="qty-limits-info">${isExchange?`最大可换: ${purchaseState.maxBuyable}`:`最大可买: ${purchaseState.maxBuyable}`}</div></div>`;
+        }
+
+        modalContent.innerHTML = `<div class="modal-title">${isSmuggle?'物流规划终端':'交易确认'}</div><div class="modal-body"><div class="modal-item-preview"><div style="width:80px;height:80px;background:#222;margin-right:20px;"><img src="https://placehold.co/80x80/222/var(--theme-color)?text=${item.img}" style="width:100%;height:100%"></div><div><div style="font-weight:bold;color:#fff;font-size:20px;">${item.name}</div><div style="font-size:14px;color:#888">${item.type||'物资'} ${bundleInfo}</div></div><div style="margin-left:auto;font-weight:bold;color:var(--theme-color);font-size:24px;">${isExchange?'<i class="fa-solid fa-arrow-right"></i>':''} ${currencyIcon} ${item.unitPrice||item.price}</div></div>${smuggleContent}<div class="total-price-display" style="color:${isExchange?'#2ecc71':'var(--theme-color)'}">${isExchange?'获得总额:':'总计支出:'} <span id="modal-total-price">${totalPrice}</span> ${currencyIcon}</div></div><div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">取消</button><button class="modal-btn confirm" onclick="executePurchase()">${isSmuggle?'开始走私':isExchange?'确认交换':'确认支付'}</button></div>`;
+        modalOverlay.classList.add('active');
+        if(!isSmuggle) updateModalCalculations(purchaseState.qty);
+    }
+
+    function toggleGuards() {
+        purchaseState.smuggleData.guardsHired = !purchaseState.smuggleData.guardsHired;
+        showConfirmModal();
+    }
+
+    function adjustQty(delta) {
+        let newQty = purchaseState.qty + delta;
+        if (newQty < 1) newQty = 1;
+        if (newQty > purchaseState.maxBuyable) newQty = purchaseState.maxBuyable;
+        purchaseState.qty = newQty;
+        showConfirmModal();
+    }
+
+    function updateModalCalculations(val) {
+        const qty = parseInt(val);
+        purchaseState.qty = qty;
+        document.getElementById('modal-qty-display').innerText = qty;
+        const price = purchaseState.item.unitPrice || purchaseState.item.price;
+        const total = qty * price;
+        document.getElementById('modal-total-price').innerText = total;
+        if (purchaseState.item.bundleSize && purchaseState.item.bundleSize > 1) {
+            document.getElementById('modal-bundle-info').innerText = `(实得: ${qty * purchaseState.item.bundleSize} 个)`;
+        } else {
+            document.getElementById('modal-bundle-info').innerText = "";
+        }
+    }
+
+    function executePurchase() {
+        if (purchaseState.mode === 'smuggle') {
+            const data = purchaseState.smuggleData;
+            const item = purchaseState.item;
+            const totalCost = item.price + (data.guardsHired ? data.guardCost : 0);
+            if (getPlayerCurrency(item.currency) < totalCost) { closeModal(); showErrorModal(item.currency); return; }
+            updatePlayerCurrency(item.currency, -totalCost);
+            
+            let success = true;
+            if (!data.guardsHired && Math.random() * 100 < data.riskLevel) success = false;
+            
+            closeModal();
+            if (success) {
+                showSuccessModal('走私成功', `货物已安全送达仓库。<br>获得 <span style="color:#2ecc71">${item.name}</span>`, purchaseState.callback);
+            } else {
+                 modalContent.innerHTML = `<div class="modal-title" style="color:#e74c3c"><i class="fa-solid fa-skull"></i> 遭遇袭击</div><div class="modal-body" style="font-size:16px;">运输队在途中遭遇感染体潮！<br>虽然侥幸逃脱，但货物受损严重。<br><span style="color:#aaa;font-size:14px;margin-top:10px;display:block;">建议下次雇佣保镖护送。</span></div><div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">接受损失</button></div>`;
+                modalOverlay.classList.add('active');
+                if(purchaseState.callback) purchaseState.callback(); 
+            }
+        } else if (purchaseState.callback) {
+            purchaseState.callback();
+        }
+    }
+
+    function closeModal() { modalOverlay.classList.remove('active'); pendingPurchase = null; pendingSuccessAction = null; }
+    function executeSuccessAction() { closeModal(); if (pendingSuccessAction) pendingSuccessAction(); }
+    function showSuccessModal(title, message, callback) { pendingSuccessAction = callback; modalContent.innerHTML = `<div class="modal-title" style="color:var(--theme-color)"><i class="fa-solid fa-circle-check"></i> ${title}</div><div class="modal-body" style="font-size:18px;">${message}</div><div class="modal-actions"><button class="modal-btn confirm" onclick="executeSuccessAction()">确定</button></div>`; modalOverlay.classList.add('active'); }
+    function showErrorModal(errorType) {
+        let title = "交易失败", message = "";
+        if (errorType === 'closed') { title = "暂未营业"; message = '<span class="warning-text" style="color:#aaa;">地下黑市仅在夜间开放</span>营业时间：12:00 - 22:00'; }
+        else if (errorType === 'item_missing') { message = '<span class="warning-text">无法兑换该物品</span>背包内缺少交易素材 (纯金手表)'; }
+        else { let cn = errorType === 'caps'?'精密零件':errorType==='skull'?'黑市币':'旧世债券'; message = `<span class="warning-text">您的 [${cn}] 余额不足</span>无法完成本次支付。`; }
+        modalContent.innerHTML = `<div class="modal-title" style="color:#e74c3c"><i class="fa-solid fa-circle-xmark"></i> ${title}</div><div class="modal-body">${message}</div><div class="modal-actions"><button class="modal-btn cancel" onclick="closeModal()">关闭</button></div>`;
+        modalOverlay.classList.add('active');
+    }
+
+    // --- STARTUP ---
+    switchSystem('home');
+
+</script>
+</body>
+</html>
